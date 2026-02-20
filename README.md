@@ -112,42 +112,243 @@ DeepDive_NoteTaker/
 
 ## 🚀 Kurulum
 
-### Gereksinimler
+### 📋 Ön Gereksinimler
 
-- Python 3.10+
-- ffmpeg (`brew install ffmpeg`)
-- [Ollama](https://ollama.com/) (lokal LLM ve embedding)
+Uygulamayı çalıştırmadan önce aşağıdaki araçların sisteminizde kurulu olması gerekmektedir:
 
-### Adımlar
+| Araç | Minimum Sürüm | Açıklama | Kurulum |
+|---|---|---|---|
+| **Python** | 3.10+ | Ana programlama dili | [python.org](https://www.python.org/downloads/) |
+| **ffmpeg** | 4.0+ | Ses/video dönüştürme (Whisper için gerekli) | Aşağıya bakın |
+| **Ollama** | 0.1.0+ | Lokal LLM ve embedding sunucusu | [ollama.com](https://ollama.com/) |
+| **Git** | 2.0+ | Versiyon kontrol | [git-scm.com](https://git-scm.com/) |
+
+#### ffmpeg Kurulumu
+
+<details>
+<summary><b>🍎 macOS</b></summary>
 
 ```bash
-# 1. Repoyu klonla
-git clone https://github.com/your-username/DeepDive_NoteTaker.git
-cd DeepDive_NoteTaker
+brew install ffmpeg
+```
 
-# 2. Ollama modellerini indir
-ollama pull gpt-oss:120b-cloud    # LLM (veya başka bir model)
-ollama pull nomic-embed-text       # Embedding modeli
+> Homebrew yoksa önce kurun: `/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"`
 
-# 3. Sanal ortam oluştur
-python -m venv .venv
+</details>
+
+<details>
+<summary><b>🐧 Linux (Ubuntu/Debian)</b></summary>
+
+```bash
+sudo apt update && sudo apt install ffmpeg -y
+```
+
+</details>
+
+<details>
+<summary><b>🪟 Windows</b></summary>
+
+```powershell
+# Chocolatey ile
+choco install ffmpeg
+
+# veya Scoop ile
+scoop install ffmpeg
+```
+
+> Alternatif olarak [ffmpeg.org](https://ffmpeg.org/download.html) adresinden indirip PATH'e ekleyebilirsiniz.
+
+</details>
+
+#### Ollama Kurulumu
+
+1. [ollama.com](https://ollama.com/) adresinden sisteminize uygun Ollama'yı indirin ve kurun
+2. Ollama'nın çalıştığından emin olun:
+   ```bash
+   ollama --version
+   ```
+3. Ollama servisi otomatik olarak `http://localhost:11434` üzerinde çalışır
+
+### 🔧 Adım Adım Kurulum
+
+#### 1. Repoyu klonlayın
+
+```bash
+git clone https://github.com/berraakman/DeepDive_Notes.git
+cd DeepDive_Notes
+```
+
+#### 2. Python sanal ortamı oluşturun
+
+Proje bağımlılıklarını izole etmek için sanal ortam oluşturun:
+
+```bash
+# Sanal ortam oluştur
+python3 -m venv .venv
+
+# Sanal ortamı aktifleştir
+# macOS / Linux:
 source .venv/bin/activate
 
-# 4. Bağımlılıkları yükle
+# Windows:
+# .venv\Scripts\activate
+```
+
+> 💡 Terminal başlığınızda `(.venv)` yazısını görmelisiniz. Bu, sanal ortamın aktif olduğu anlamına gelir.
+
+#### 3. Bağımlılıkları yükleyin
+
+```bash
+pip install --upgrade pip
 pip install -r requirements.txt
+```
 
-# 5. Ortam değişkenlerini ayarla
+> ⏱️ İlk kurulumda Whisper modelleri ve FAISS gibi büyük paketler indirilir, bu birkaç dakika sürebilir.
+
+#### 4. Ollama modellerini indirin
+
+Uygulama iki Ollama modeline ihtiyaç duyar:
+
+```bash
+# LLM modeli (metin üretimi için)
+ollama pull llama3.1:8b
+
+# Embedding modeli (vektör arama için - zorunlu)
+ollama pull nomic-embed-text
+```
+
+> 📝 **Not:** LLM modeli olarak istediğiniz modeli kullanabilirsiniz (ör. `mistral`, `gemma2`, `llama3.1:70b`). `.env` dosyasında `LLM_MODEL` değişkenini buna göre güncelleyin. Embedding modeli olarak `nomic-embed-text` önerilir.
+
+#### 5. Ortam değişkenlerini yapılandırın
+
+```bash
+# Örnek .env dosyasını kopyalayın
 cp .env.example .env
-# .env dosyasını ihtiyaca göre düzenle (varsayılan Ollama ayarları hazır)
+```
 
-# 6. Backend'i başlat
+`.env` dosyasını bir metin editörü ile açıp ihtiyacınıza göre düzenleyin:
+
+```bash
+# .env dosyasını düzenle
+nano .env    # veya: code .env, vim .env
+```
+
+**Varsayılan Ollama ayarları zaten hazır gelir**, sadece model adını kontrol edin:
+
+```env
+# Kullandığınız Ollama modeline göre güncelleyin:
+LLM_MODEL=llama3.1:8b          # 4. adımda indirdiğiniz model
+EMBEDDING_MODEL=nomic-embed-text # Bu değişmesin
+WHISPER_MODEL=base               # tiny (hızlı), base, small, medium (doğru)
+```
+
+#### 6. Uygulamayı başlatın
+
+**İki ayrı terminal penceresi** açmanız gerekir:
+
+**Terminal 1 — Backend (FastAPI) :**
+
+```bash
+# Sanal ortamın aktif olduğundan emin olun
+source .venv/bin/activate
+
+# Backend sunucusunu başlatın
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
 
-# 7. Frontend'i başlat (yeni terminal)
+> Başarılı olursa şunu görmelisiniz:
+> ```
+> INFO:     Uvicorn running on http://0.0.0.0:8000
+> INFO:     Started reloader process
+> ```
+
+**Terminal 2 — Frontend (Streamlit) :**
+
+```bash
+# Sanal ortamın aktif olduğundan emin olun
+source .venv/bin/activate
+
+# Frontend arayüzünü başlatın
 streamlit run frontend/streamlit_app.py --server.port 8501
 ```
 
-Tarayıcıda [http://localhost:8501](http://localhost:8501) adresini aç.
+#### 7. Uygulamayı açın
+
+Tarayıcınızda şu adresi açın: **[http://localhost:8501](http://localhost:8501)** 🎉
+
+### ⚡ Hızlı Başlangıç (Tek Komut)
+
+Tüm kurulumu tamamladıktan sonra uygulamayı başlatmak için:
+
+```bash
+# Backend ve Frontend'i aynı anda başlat (macOS/Linux)
+source .venv/bin/activate && \
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000 & \
+streamlit run frontend/streamlit_app.py --server.port 8501
+```
+
+### 🔍 Sorun Giderme
+
+<details>
+<summary><b>❌ "No module named 'whisper'" hatası</b></summary>
+
+Whisper'ın doğru yüklendiğinden emin olun:
+```bash
+pip install --force-reinstall openai-whisper
+```
+
+</details>
+
+<details>
+<summary><b>❌ "ffmpeg not found" hatası</b></summary>
+
+ffmpeg'in PATH'te olduğunu doğrulayın:
+```bash
+ffmpeg -version
+```
+Eğer bulunamıyorsa, terminal oturumunuzu kapatıp yeniden açın veya ffmpeg'i tekrar kurun.
+
+</details>
+
+<details>
+<summary><b>❌ Ollama "connection refused" hatası</b></summary>
+
+Ollama servisinin çalıştığından emin olun:
+```bash
+# Ollama servisini başlat
+ollama serve
+
+# Kontrol et
+curl http://localhost:11434/api/tags
+```
+
+</details>
+
+<details>
+<summary><b>❌ "FAISS index dimension mismatch" hatası</b></summary>
+
+Önceki bir oturumdan kalan uyumsuz index olabilir. `data/` klasörünü temizleyin:
+```bash
+rm -rf data/faiss_indexes/
+```
+
+</details>
+
+<details>
+<summary><b>❌ Port zaten kullanımda hatası</b></summary>
+
+Portları kullanan işlemleri bulup kapatın:
+```bash
+# 8000 portunu kullanan işlemi bul
+lsof -i :8000
+# veya
+lsof -i :8501
+
+# İşlemi sonlandır
+kill -9 <PID>
+```
+
+</details>
 
 ---
 
